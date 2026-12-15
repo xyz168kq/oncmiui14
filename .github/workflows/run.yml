@@ -46,20 +46,18 @@ jobs:
           os.execv(sys.executable, [sys.executable, orig] + sys.argv[1:])
           EOF
           chmod +x tools/img2sdat/img2sdat.py
-          sed -i 's/"-f", str(new_dat)/"-q", "9", "-f", str(new_dat)/' scripts/rom_tool.py
+          sed -i 's/"-f", str(new_dat)/"-q", "6", "-f", str(new_dat)/' scripts/rom_tool.py
           sudo bash scripts/pack_zip.sh
           sudo chown -R runner:runner output/
           
-      - name: Publish to GitHub Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0-alpha-${{ github.run_number }}
-          name: "MIUI 14 A12 Port for Redmi 7 / onclite (Build #${{ github.run_number }})"
-          body: |
-            Automated test build porting MIUI 14 Android 12 (`V14.0.5.0.SJQMIXM`) to Redmi 7 / Y3 (`onclite` / `onc`) using LineageOS 19.1 as base vendor.
+      - name: Push ZIP via Git LFS
+        run: |
+          git lfs install
+          git lfs track "*.zip"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@github.com"
+          git add .gitattributes output/PORT-onclite-signed.zip
+          git commit -m "Upload build #${{ github.run_number }} via Git LFS"
+          git pull --rebase origin main
+          git push origin main
 
-            **Flashing Instructions (OrangeFox Recovery):**
-            1. Disable **Verify ZIP signature** in OrangeFox Settings -> OTA & ROM.
-            2. Flash `PORT-onclite-signed.zip`.
-            3. Go to **Wipe -> Format Data** and type `yes` before rebooting.
-          files: output/PORT-onclite-signed.zip
