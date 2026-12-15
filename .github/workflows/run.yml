@@ -33,6 +33,19 @@ jobs:
           txt = txt.replace("imp.load_source", "_load_source")
           open(p, "w").write(txt)
           '
+          mv tools/img2sdat/img2sdat.py tools/img2sdat/img2sdat_orig.py
+          cat << 'EOF' > tools/img2sdat/img2sdat.py
+          #!/usr/bin/env python3
+          import os, subprocess, sys
+          img_path = sys.argv[1]
+          sparse_path = img_path + ".sparse"
+          subprocess.run(["img2simg", img_path, sparse_path], check=True)
+          os.replace(sparse_path, img_path)
+          orig = os.path.join(os.path.dirname(__file__), "img2sdat_orig.py")
+          os.execv(sys.executable, [sys.executable, orig] + sys.argv[1:])
+          EOF
+          chmod +x tools/img2sdat/img2sdat.py
+
           sudo bash scripts/pack_zip.sh
           sudo chown -R runner:runner output/
 
