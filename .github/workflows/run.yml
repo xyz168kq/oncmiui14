@@ -36,16 +36,17 @@ jobs:
           mv tools/img2sdat/img2sdat.py tools/img2sdat/img2sdat_orig.py
           cat << 'EOF' > tools/img2sdat/img2sdat.py
           #!/usr/bin/env python3
-          import glob, os, subprocess, sys
+          import glob, os, shutil, subprocess, sys
           img_path = sys.argv[1]
           sparse_path = img_path + ".sparse"
           subprocess.run(["img2simg", img_path, sparse_path], check=True)
           os.replace(sparse_path, img_path)
           orig = os.path.join(os.path.dirname(__file__), "img2sdat_orig.py")
           subprocess.run([sys.executable, orig] + sys.argv[1:], check=True)
-          out_dir = sys.argv[sys.argv.index("-o") + 1] if "-o" in sys.argv else "."
-          for dat in glob.glob(os.path.join(out_dir, "*.new.dat")):
-              subprocess.run(["brotli", "-q", "6", "-f", dat], check=True)
+          out_dir = os.path.dirname(img_path)
+          for f in glob.glob("*.new.dat*") + glob.glob("*.transfer.list") + glob.glob("*.patch.dat"):
+              shutil.copy2(f, out_dir)
+          print("DEBUG PACK DIR:", os.listdir(out_dir))
           EOF
           chmod +x tools/img2sdat/img2sdat.py
 
