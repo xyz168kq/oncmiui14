@@ -20,11 +20,12 @@ jobs:
       - name: Run Porting Scripts
         run: |
           bash scripts/setup_tools.sh
-          bash scripts/build_port.sh \
+          sudo bash scripts/build_port.sh \
             --base-url "https://b4.timschumi.net/lineage-archive/lineage-19.1-20230702-nightly-onclite-signed.zip" \
             --port-url "https://cdnorg.d.miui.com/V14.0.5.0.SJQMIXM/miui_LIMEGlobal_V14.0.5.0.SJQMIXM_057bc83463_12.0.zip"
-          python3 scripts/patch_props.py
-          bash scripts/pack_zip.sh
+          sudo python3 scripts/patch_props.py
+          sudo bash scripts/pack_zip.sh
+          sudo chown -R runner:runner output/
 
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
