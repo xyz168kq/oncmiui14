@@ -1,0 +1,41 @@
+name: Build Port ROM
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Free Disk Space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Run Porting Scripts
+        run: |
+          bash scripts/setup_tools.sh
+          bash scripts/build_port.sh \
+            --base-url "https://b4.timschumi.net/lineage-archive/lineage-19.1-20230702-nightly-onclite-signed.zip" \
+            --port-url "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/V14.0.5.0.SJQMIXM/miui_LIMEGlobal_V14.0.5.0.SJQMIXM_8a21b40d65_12.0.zip"
+          python3 scripts/patch_props.py
+          bash scripts/pack_zip.sh
+
+      - name: Publish to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0-alpha-${{ github.run_number }}
+          name: "MIUI 14 A12 Port for Redmi 7 / onclite (Build #${{ github.run_number }})"
+          body: |
+            Automated test build porting MIUI 14 Android 12 (`V14.0.5.0.SJQMIXM`) to Redmi 7 / Y3 (`onclite` / `onc`) using LineageOS 19.1 as base vendor.
+
+            **Flashing Instructions (OrangeFox Recovery):**
+            1. Disable **Verify ZIP signature** in OrangeFox Settings -> OTA & ROM.
+            2. Flash `PORT-onclite-signed.zip`.
+            3. Go to **Wipe -> Format Data** and type `yes` before rebooting.
+          files: output/PORT-onclite-signed.zip
