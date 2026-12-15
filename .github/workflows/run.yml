@@ -26,6 +26,13 @@ jobs:
           sudo python3 scripts/patch_props.py
           sudo find work/ -type d -name "META-INF" -exec cp -rn {} work/out/ \;
           sudo find work/ -type f -name "boot.img" -exec cp -n {} work/out/ \;
+          python3 -c '
+          p = "tools/img2sdat/common.py"
+          txt = open(p).read()
+          txt = txt.replace("import imp", "import importlib.util, importlib.machinery\ndef _load_source(n, f):\n    loader = importlib.machinery.SourceFileLoader(n, f)\n    spec = importlib.util.spec_from_loader(n, loader)\n    mod = importlib.util.module_from_spec(spec)\n    loader.exec_module(mod)\n    return mod")
+          txt = txt.replace("imp.load_source", "_load_source")
+          open(p, "w").write(txt)
+          '
           sudo bash scripts/pack_zip.sh
           sudo chown -R runner:runner output/
 
