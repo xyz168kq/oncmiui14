@@ -50,14 +50,17 @@ jobs:
           sudo bash scripts/pack_zip.sh
           sudo chown -R runner:runner output/
           
-      - name: Push ZIP via Git LFS
+      - name: Upload file ke Pixeldrain
+        env:
+          PIXELDRAIN_API_KEY: ${{ secrets.PIXELDRAIN_API_KEY }}
+          FILE_PATH: output/PORT-onclite-signed.zip
         run: |
-          git lfs install
-          git lfs track "*.zip"
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@github.com"
-          git add .gitattributes output/PORT-onclite-signed.zip
-          git commit -m "Upload build #${{ github.run_number }} via Git LFS"
-          git checkout -- .
-          git pull --rebase origin main
-          git push origin main
+          BASE_URL="https://pixeldrain.com"
+          ENDPOINT="/api/file/$(basename "$FILE_PATH")"
+          
+          RESPONSE=$(curl -s -f -u ":$PIXELDRAIN_API_KEY" \
+            -T "$FILE_PATH" \
+            "${BASE_URL}${ENDPOINT}")
+          
+          FILE_ID=$(echo "$RESPONSE" | jq -r '.id')
+          echo "Link download: ${BASE_URL}/u/${FILE_ID}"
