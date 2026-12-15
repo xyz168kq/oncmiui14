@@ -42,6 +42,7 @@ clone_or_update https://github.com/xpirt/img2sdat.git "$TOOLS/img2sdat"
 clone_or_update https://github.com/ssut/payload-dumper-go.git "$TOOLS/payload-dumper-go-src"
 
 if [ -f "$TOOLS/lpunpack/make.sh" ]; then
+    sed -i '1i #include <algorithm>' "$TOOLS/lpunpack/lib/liblp/utility.cpp"
     (cd "$TOOLS/lpunpack" && bash make.sh)
 elif [ -f "$TOOLS/lpunpack/Makefile" ]; then
     make -C "$TOOLS/lpunpack"
