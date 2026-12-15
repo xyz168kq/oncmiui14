@@ -46,6 +46,7 @@ jobs:
           os.execv(sys.executable, [sys.executable, orig] + sys.argv[1:])
           EOF
           chmod +x tools/img2sdat/img2sdat.py
+          sed -i 's/"-f", str(new_dat)/"-q", "6", "-f", str(new_dat)/' scripts/rom_tool.py
           sudo bash scripts/pack_zip.sh
           sudo chown -R runner:runner output/
           
