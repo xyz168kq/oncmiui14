@@ -19,12 +19,8 @@ else
 fi
 
 "${SUDO[@]}" apt-get update
-FSUTILS_PACKAGE=android-tools-fsutils
-if ! apt-cache show "$FSUTILS_PACKAGE" >/dev/null 2>&1; then
-    FSUTILS_PACKAGE=android-sdk-libsparse-utils
-fi
 "${SUDO[@]}" apt-get install -y \
-    aria2 wget p7zip-full brotli erofs-utils "$FSUTILS_PACKAGE" \
+    aria2 wget p7zip-full brotli erofs-utils android-sdk-libsparse-utils \
     python3 git golang-go e2fsprogs util-linux build-essential clang zlib1g-dev xz-utils
 
 mkdir -p "$TOOLS"
