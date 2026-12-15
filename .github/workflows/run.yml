@@ -55,7 +55,7 @@ jobs:
           git lfs install
           git lfs track "*.zip"
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@https://github.com"
+          git config user.email "github-actions[bot]@github.com"
           git add .gitattributes output/PORT-onclite-signed.zip
           git commit -m "Upload build #${{ github.run_number }} via Git LFS"
           git checkout -- .
