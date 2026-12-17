@@ -1,9 +1,11 @@
-name: Build Port ROM
+name: Build MIUI 14 CN + NikGapps Port (onclite)
 on:
   workflow_dispatch:
 
-permissions:
-  contents: write
+env:
+  BASE_ROM_URL: "https://downloads.sourceforge.net/project/xtendedtechnostart/A12/enforcing/Xtended-XS-v2-VANILLA-onclite-UNOFFICIAL-20220201.zip?ts=gAAAAABrI2fkykFjXMV7It_roHxOJn1WsAvLaEp2323iZ0fw4adM465r_qUb2v5cMrd9T_Kd57FmhULQ2t0AXEDn4XdTo7A74A%3D%3D&r=https%3A%2F%2Fsourceforge.net%2Fprojects%2Fxtendedtechnostart%2Ffiles%2FA12%2Fenforcing%2FXtended-XS-v2-VANILLA-onclite-UNOFFICIAL-20220201.zip%2Fdownload"
+  PORT_ROM_URL: "https://cdnorg.d.miui.com/V14.0.2.0.SJQCNXM/miui_LIME_V14.0.2.0.SJQCNXM_e71d631a73_12.0.zip"
+  GAPPS_URL: "https://downloads.sourceforge.net/project/nikgapps/Releases/Android-12/31-Dec-2024/NikGapps-core-arm64-12-20241231-signed.zip?ts=gAAAAABrI2bn7svXSUnbi-2AyCbd6jtGg5-PItOjaKZ2PyZ-JktZqE8L4Q-0Kw5akXXPfsZ5EWGteUerAde81OfLAN9hFg3hzw%3D%3D&r=https%3A%2F%2Fsourceforge.net%2Fprojects%2Fnikgapps%2Ffiles%2FReleases%2FAndroid-12%2F31-Dec-2024%2FNikGapps-core-arm64-12-20241231-signed.zip%2Fdownload%3Fuse_mirror%3Donboardcloud%26r%3Dhttps%3A%2F%2Fsourceforge.net%2Fprojects%2Fnikgapps%2Ffiles%2FReleases%2FAndroid-12%2F31-Dec-2024%2FNikGapps-core-arm64-12-20241231-signed.zip%2Fdownload"
 
 jobs:
   build:
@@ -17,16 +19,9 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h
 
-      - name: Run Porting Scripts
+      - name: Setup Tools & Patch Compatibility
         run: |
           bash scripts/setup_tools.sh
-          sudo bash scripts/build_port.sh \
-            --base-url "https://b4.timschumi.net/lineage-archive/lineage-19.1-20230702-nightly-onclite-signed.zip" \
-            --port-url "https://cdnorg.d.miui.com/V14.0.5.0.SJQMIXM/miui_LIMEGlobal_V14.0.5.0.SJQMIXM_057bc83463_12.0.zip"
-          sudo python3 scripts/patch_props.py
-          sudo find work/ -type d -name "META-INF" -exec cp -rn {} work/out/ \;
-          sudo find work/ -type f -name "boot.img" -exec cp -n {} work/out/ \;
-          sed -i 's/destination = stage \/ partition/destination = stage/' scripts/rom_tool.py
           python3 -c '
           p = "tools/img2sdat/common.py"
           txt = open(p).read()
@@ -46,21 +41,106 @@ jobs:
           os.execv(sys.executable, [sys.executable, orig] + sys.argv[1:])
           EOF
           chmod +x tools/img2sdat/img2sdat.py
+
+      - name: Extract Base (Xtended A12.0) & Port (MIUI 14 CN)
+        run: |
+          sudo bash scripts/build_port.sh \
+            --base-url "$BASE_ROM_URL" \
+            --port-url "$PORT_ROM_URL"
+          sudo python3 scripts/patch_props.py
+
+          # Fix META-INF & boot.img placement + strip /tmp/install from updater-script
+          sudo find work/ -type d -name "META-INF" -exec cp -rn {} work/out/ \;
+          sudo find work/ -type f -name "boot.img" -exec cp -n {} work/out/ \;
+          sudo sed -i '/\/tmp\/install/d; /package_extract_dir("install"/d' work/out/META-INF/com/google/android/updater-script
+
+      - name: Integrate NikGapps Core Android 12
+        run: |
+          mkdir -p work/gapps
+          aria2c -x 16 -s 16 -d work/gapps -o nikgapps.zip "$GAPPS_URL"
+          unzip -q work/gapps/nikgapps.zip -d work/gapps/extracted
+          find work/gapps/extracted -name "*.tar.xz" -exec tar -xf {} -C work/gapps/extracted/ \;
+          for part in system product system_ext; do
+            find work/gapps/extracted -type d -name "$part" | while read -r dir; do
+              sudo cp -rn "$dir"/* "work/out/system/$part/" 2>/dev/null || true
+            done
+          done
+
+      - name: Debloat CN Bloatware & Apply Boot Fixes (Fit 3.5GB System)
+        run: |
+          # Remove heavy CN bloatware & CJK fonts (keeps Theme, Wallpaper, MiLink, Calculator, Weather, FileExplorer, Camera, Gallery, Browser, SystemUI, Updater)
+          sudo rm -rf work/out/system/system/priv-app/MiExtraPhoto* \
+                      work/out/system/system/app/MIUIVideo* \
+                      work/out/system/system/priv-app/MIUIMusic* \
+                      work/out/system/system/app/MIUIMiPicks* \
+                      work/out/system/system/app/MIUISuperMarket* \
+                      work/out/system/system/app/FactoryKitTest* \
+                      work/out/system/system/app/MIUIYellowPage* \
+                      work/out/system/system/priv-app/CleanMaster* \
+                      work/out/system/system/app/MIUIScanner* \
+                      work/out/system/system/app/MIUICompass* \
+                      work/out/system/system/fonts/NotoSansCJK* \
+                      work/out/system/system/fonts/NotoSerifCJK* \
+                      work/out/system/system/app/MIUINotes* \
+                      work/out/system/system/app/MIDrop* \
+                      work/out/system/system/app/MIUIMiCloudSync* \
+                      work/out/system/system/app/MIUIScreenRecorder* \
+                      work/out/system/system/app/MIUISoundRecorder* \
+                      work/out/system/system/app/MiuiBugReport* \
+                      work/out/system/system/app/MiuiFrequentPhrase* \
+                      work/out/system/system/app/NextPay* \
+                      work/out/system/system/app/PaymentService* \
+                      work/out/system/system/app/Health* \
+                      work/out/system/system/app/MiuiDaemon* \
+                      work/out/system/system/app/MSA* \
+                      work/out/system/system/app/AnalyticsCore* \
+                      work/out/system/system/app/HybridPlatform* \
+                      work/out/system/system/app/VoiceAssist* \
+                      work/out/system/system/priv-app/VoiceAssist* \
+                      work/out/system/system/app/MiGameCenter* \
+                      work/out/system/system/app/MIUIYoupin* \
+                      work/out/system/system/app/MIUIVirtualSim* \
+                      work/out/system/system/app/MIUIMiDrive* \
+                      work/out/system/system/app/MIUIMiMoji* \
+                      work/out/system/system/app/SogouInput* \
+                      work/out/system/system/app/BaiduIME* \
+                      work/out/system/system/app/iFlytek*
+
+          # Keep SELinux mapping compatible (31.0.cil & 32.0.cil)
+          for dir in work/out/system/system/etc/selinux/mapping work/out/system/product/etc/selinux/mapping work/out/system/system_ext/etc/selinux/mapping; do
+            if [ -f "$dir/31.0.cil" ] && [ ! -f "$dir/32.0.cil" ]; then
+              sudo cp -a "$dir/31.0.cil" "$dir/32.0.cil"
+            fi
+          done
+
+          # Bypass boringssl_self_test reboot & keep early ADB + English/Indonesia locale
+          sudo find work/out/ -name "*boringssl*.rc" -exec sh -c '> "$1"' _ {} \;
+          for bin in work/out/system/system/bin/boringssl_self_test32 work/out/system/system/bin/boringssl_self_test64; do
+            if [ -f "$bin" ]; then
+              sudo rm -f "$bin"
+              sudo ln -s /system/bin/true "$bin"
+            fi
+          done
+          sudo sed -i 's/persist.sys.usb.config=none/persist.sys.usb.config=mtp,adb/g' work/out/system/system/build.prop work/out/system/product/etc/build.prop work/out/system/system_ext/etc/build.prop 2>/dev/null || true
+          sudo sed -i 's/ro.product.locale=zh-CN/ro.product.locale=en-US/g' work/out/system/system/build.prop work/out/system/product/etc/build.prop 2>/dev/null || true
+
+          sudo du -sh work/out/system
+
+      - name: Repack ZIP (Exact 3.5GB System Partition)
+        run: |
+          sed -i 's/destination = stage \/ partition/destination = stage/' scripts/rom_tool.py
           sed -i 's/"-f", str(new_dat)/"-q", "6", "-f", str(new_dat)/' scripts/rom_tool.py
-          sudo bash scripts/pack_zip.sh
+          sudo bash scripts/pack_zip.sh --system-size-bytes 3758096384
           sudo chown -R runner:runner output/
-          
-      - name: Upload file ke Pixeldrain
+          ls -lh output/
+
+      - name: Upload to Pixeldrain
         env:
           PIXELDRAIN_API_KEY: ${{ secrets.PIXELDRAIN_API_KEY }}
           FILE_PATH: output/PORT-onclite-signed.zip
         run: |
           BASE_URL="https://pixeldrain.com"
           ENDPOINT="/api/file/$(basename "$FILE_PATH")"
-          
-          RESPONSE=$(curl -s -f -u ":$PIXELDRAIN_API_KEY" \
-            -T "$FILE_PATH" \
-            "${BASE_URL}${ENDPOINT}")
-          
+          RESPONSE=$(curl -s -f -u ":$PIXELDRAIN_API_KEY" -T "$FILE_PATH" "${BASE_URL}${ENDPOINT}")
           FILE_ID=$(echo "$RESPONSE" | jq -r '.id')
           echo "Link download: ${BASE_URL}/u/${FILE_ID}"
