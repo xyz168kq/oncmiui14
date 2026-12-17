@@ -56,7 +56,7 @@ jobs:
 
       - name: Integrate NikGapps Core Android 12
         run: |
-          mkdir -p work/gapps
+          sudo mkdir -p work/gapps
           aria2c -x 16 -s 16 -d work/gapps -o nikgapps.zip "$GAPPS_URL"
           unzip -q work/gapps/nikgapps.zip -d work/gapps/extracted
           find work/gapps/extracted -name "*.tar.xz" -exec tar -xf {} -C work/gapps/extracted/ \;
