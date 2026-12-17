@@ -56,14 +56,31 @@ jobs:
 
       - name: Integrate NikGapps Core Android 12
         run: |
-          sudo mkdir -p work/gapps
-          aria2c -x 16 -s 16 -d work/gapps -o nikgapps.zip "$GAPPS_URL"
-          unzip -q work/gapps/nikgapps.zip -d work/gapps/extracted
-          find work/gapps/extracted -name "*.tar.xz" -exec tar -xf {} -C work/gapps/extracted/ \;
+          sudo mkdir -p work/gapps/extracted work/gapps/formatted
+          sudo aria2c -x 16 -s 16 -U "Mozilla/5.0" -d work/gapps -o nikgapps.zip "$GAPPS_URL"
+          sudo unzip -q work/gapps/nikgapps.zip -d work/gapps/extracted
+
+          # Ekstrak seluruh arsip .tar.xz dari subfolder AppSet
+          sudo find work/gapps/extracted -name "*.tar.xz" -exec sudo tar -xf {} -C work/gapps/extracted/ \;
+
+          # Konversi nama folder NikGApps (___product___priv-app -> product/priv-app)
+          sudo find work/gapps/extracted -maxdepth 1 -type d -name "___*" | while read -r dir; do
+            base=$(basename "$dir")
+            clean_path=$(echo "$base" | sed 's/^___//' | sed 's/___/\//g')
+            sudo mkdir -p "work/gapps/formatted/$clean_path"
+            sudo cp -rf "$dir"/* "work/gapps/formatted/$clean_path/" 2>/dev/null || true
+          done
+
+          # Salin ke dalam struktur partisi ROM (work/out/system/...)
           for part in system product system_ext; do
-            find work/gapps/extracted -type d -name "$part" | while read -r dir; do
-              sudo cp -rn "$dir"/* "work/out/system/$part/" 2>/dev/null || true
-            done
+            if [ -d "work/gapps/formatted/$part" ]; then
+              if [ "$part" = "system" ]; then
+                sudo cp -rf "work/gapps/formatted/system/"* "work/out/system/system/" 2>/dev/null || true
+              else
+                sudo mkdir -p "work/out/system/$part"
+                sudo cp -rf "work/gapps/formatted/$part/"* "work/out/system/$part/" 2>/dev/null || true
+              fi
+            fi
           done
 
       - name: Debloat CN Bloatware & Apply Boot Fixes (Fit 3.5GB System)
