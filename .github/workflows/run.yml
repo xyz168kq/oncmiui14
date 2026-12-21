@@ -89,46 +89,86 @@ jobs:
 
       - name: Debloat CN Bloatware & Apply Boot Fixes (Fit 3.5GB System)
         run: |
-          # Remove heavy CN bloatware & CJK fonts (keeps Theme, Wallpaper, MiLink, Calculator, Weather, FileExplorer, Camera, Gallery, Browser, SystemUI, Updater)
-          sudo rm -rf work/out/system/product/app/SogouInput* \
-            work/out/system/product/app/BaiduIME* \
-            work/out/system/product/app/iFlytek* \
-            work/out/system/product/app/MIUIMiPicks* \
-            work/out/system/product/app/MIUISuperMarket* \
-            work/out/system/product/app/MIUIVideo* \
-            work/out/system/product/priv-app/MIUIMusic* \
-            work/out/system/product/app/Health* \
-            work/out/system/product/app/MiGameCenter* \
-            work/out/system/product/app/MIUIYoupin* \
-            work/out/system/product/app/MIUINotes* \
-            work/out/system/product/app/MIDrop* \
-            work/out/system/product/app/MIUIMiCloudSync* \
-            work/out/system/product/app/MIUIScreenRecorder* \
-            work/out/system/product/app/MIUISoundRecorder* \
-            work/out/system/product/app/MIUIScanner* \
-            work/out/system/product/app/MIUICompass* \
-            work/out/system/product/app/MIUIYellowPage* \
-            work/out/system/product/priv-app/CleanMaster* \
-            work/out/system/product/priv-app/MiExtraPhoto* \
-            work/out/system/product/priv-app/VoiceAssist* \
-            work/out/system/product/app/VoiceAssist* \
-            work/out/system/product/fonts/NotoSansCJK* \
-            work/out/system/product/fonts/NotoSerifCJK* \
-            work/out/system/system/priv-app/MIUISuperMarket* \
-            work/out/system/system/priv-app/MIUIMiPicks* \
-            work/out/system/system/priv-app/MIUIVideo* \
-            work/out/system/system/priv-app/MiuiBrowserGlobal* \
-            work/out/system/system/priv-app/MiGameCenter* \
-            work/out/system/system/priv-app/MIUIYoupin* \
-            work/out/system/system/priv-app/MIUIVirtualSim* \
-            work/out/system/system/priv-app/MIUIMiDrive* \
-            work/out/system/system/priv-app/MIUIMiMoji* \
-            work/out/system/system/priv-app/MIUICloudService* \
-            work/out/system/system/priv-app/MiCloudSync* \
-            work/out/system/system/priv-app/MiuiScanner* \
-            work/out/system/system/priv-app/MiuiAod* \
-            work/out/system/system/priv-app/MIUIMirror* \
-            work/out/system/system/priv-app/MiShare*
+          # Hapus folder oat pre-compiled di product & system/app (hemat ~300MB)
+          sudo find work/out/system/product/app work/out/system/product/priv-app work/out/system/system/app -type d -name "oat" -exec rm -rf {} + 2>/dev/null || true
+
+          # Gabungan debloat system & product (tetap simpan Theme, Wallpaper, Icons, Calculator, Browser, Gallery, MiLink, Biometric, QuickSearch)
+          sudo rm -rf work/out/system/system/priv-app/MiExtraPhoto* \
+                      work/out/system/system/app/MIUIVideo* \
+                      work/out/system/system/priv-app/MIUIMusic* \
+                      work/out/system/system/app/MIUIMiPicks* \
+                      work/out/system/system/app/MIUISuperMarket* \
+                      work/out/system/system/app/FactoryKitTest* \
+                      work/out/system/system/app/MIUIYellowPage* \
+                      work/out/system/system/priv-app/CleanMaster* \
+                      work/out/system/system/app/MIUIScanner* \
+                      work/out/system/system/app/MIUICompass* \
+                      work/out/system/system/fonts/NotoSansCJK* \
+                      work/out/system/system/fonts/NotoSerifCJK* \
+                      work/out/system/system/app/MIUINotes* \
+                      work/out/system/system/app/MIDrop* \
+                      work/out/system/system/app/MIUIMiCloudSync* \
+                      work/out/system/system/app/MIUIScreenRecorder* \
+                      work/out/system/system/app/MIUISoundRecorder* \
+                      work/out/system/system/app/MiuiBugReport* \
+                      work/out/system/system/app/MiuiFrequentPhrase* \
+                      work/out/system/system/app/NextPay* \
+                      work/out/system/system/app/PaymentService* \
+                      work/out/system/system/app/Health* \
+                      work/out/system/system/app/MiuiDaemon* \
+                      work/out/system/system/app/MSA* \
+                      work/out/system/system/app/AnalyticsCore* \
+                      work/out/system/system/app/HybridPlatform* \
+                      work/out/system/system/app/VoiceAssist* \
+                      work/out/system/system/priv-app/VoiceAssist* \
+                      work/out/system/system/app/MiGameCenter* \
+                      work/out/system/system/app/MIUIYoupin* \
+                      work/out/system/system/app/MIUIVirtualSim* \
+                      work/out/system/system/app/MIUIMiDrive* \
+                      work/out/system/system/app/MIUIMiMoji* \
+                      work/out/system/system/app/SogouInput* \
+                      work/out/system/system/app/BaiduIME* \
+                      work/out/system/system/app/iFlytek* \
+                      work/out/system/system/tts/* \
+                      work/out/system/product/app/SogouInput* \
+                      work/out/system/product/app/BaiduIME* \
+                      work/out/system/product/app/iFlytek* \
+                      work/out/system/product/app/MIUIMiPicks* \
+                      work/out/system/product/app/MIUISuperMarket* \
+                      work/out/system/product/app/MIUIVideo* \
+                      work/out/system/product/priv-app/MIUIMusic* \
+                      work/out/system/product/app/Health* \
+                      work/out/system/product/app/MiGameCenter* \
+                      work/out/system/product/app/MIUIYoupin* \
+                      work/out/system/product/app/MIUINotes* \
+                      work/out/system/product/app/MIDrop* \
+                      work/out/system/product/app/MIUIMiCloudSync* \
+                      work/out/system/product/app/MIUIScreenRecorder* \
+                      work/out/system/product/app/MIUISoundRecorder* \
+                      work/out/system/product/app/MIUIScanner* \
+                      work/out/system/product/app/MIUICompass* \
+                      work/out/system/product/app/MIUIYellowPage* \
+                      work/out/system/product/priv-app/CleanMaster* \
+                      work/out/system/product/priv-app/MiExtraPhoto* \
+                      work/out/system/product/priv-app/VoiceAssist* \
+                      work/out/system/product/app/VoiceAssist* \
+                      work/out/system/product/fonts/NotoSansCJK* \
+                      work/out/system/product/fonts/NotoSerifCJK* \
+                      work/out/system/system/priv-app/MIUISuperMarket* \
+                      work/out/system/system/priv-app/MIUIMiPicks* \
+                      work/out/system/system/priv-app/MIUIVideo* \
+                      work/out/system/system/priv-app/MiuiBrowserGlobal* \
+                      work/out/system/system/priv-app/MiGameCenter* \
+                      work/out/system/system/priv-app/MIUIYoupin* \
+                      work/out/system/system/priv-app/MIUIVirtualSim* \
+                      work/out/system/system/priv-app/MIUIMiDrive* \
+                      work/out/system/system/priv-app/MIUIMiMoji* \
+                      work/out/system/system/priv-app/MIUICloudService* \
+                      work/out/system/system/priv-app/MiCloudSync* \
+                      work/out/system/system/priv-app/MiuiScanner* \
+                      work/out/system/system/priv-app/MiuiAod* \
+                      work/out/system/system/priv-app/MIUIMirror* \
+                      work/out/system/system/priv-app/MiShare*
 
           # Keep SELinux mapping compatible (31.0.cil & 32.0.cil)
           for dir in work/out/system/system/etc/selinux/mapping work/out/system/product/etc/selinux/mapping work/out/system/system_ext/etc/selinux/mapping; do
