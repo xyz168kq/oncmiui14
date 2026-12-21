@@ -57,7 +57,11 @@ jobs:
       - name: Integrate NikGapps Core Android 12
         run: |
           sudo mkdir -p work/gapps/extracted work/gapps/formatted
-          sudo aria2c -x 16 -s 16 -U "Mozilla/5.0" -d work/gapps -o nikgapps.zip "$GAPPS_URL"
+          sudo aria2c -x 4 -s 4 -k 1M \
+          --user-agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36" \
+          --referer="https://sourceforge.net" \
+          -d work/gapps -o nikgapps.zip "$GAPPS_URL"
+
           sudo unzip -q work/gapps/nikgapps.zip -d work/gapps/extracted
 
           # Ekstrak seluruh arsip .tar.xz dari subfolder AppSet
