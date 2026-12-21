@@ -5,7 +5,7 @@ on:
 env:
   BASE_ROM_URL: "https://downloads.sourceforge.net/project/xtendedtechnostart/A12/enforcing/Xtended-XS-v2-VANILLA-onclite-UNOFFICIAL-20220201.zip?ts=gAAAAABrI2fkykFjXMV7It_roHxOJn1WsAvLaEp2323iZ0fw4adM465r_qUb2v5cMrd9T_Kd57FmhULQ2t0AXEDn4XdTo7A74A%3D%3D&r=https%3A%2F%2Fsourceforge.net%2Fprojects%2Fxtendedtechnostart%2Ffiles%2FA12%2Fenforcing%2FXtended-XS-v2-VANILLA-onclite-UNOFFICIAL-20220201.zip%2Fdownload"
   PORT_ROM_URL: "https://cdnorg.d.miui.com/V14.0.2.0.SJQCNXM/miui_LIME_V14.0.2.0.SJQCNXM_e71d631a73_12.0.zip"
-  GAPPS_URL: "https://downloads.sourceforge.net/project/nikgapps/Releases/Android-12/31-Dec-2024/NikGapps-core-arm64-12-20241231-signed.zip"
+  GAPPS_URL: "https://onboardcloud.dl.sourceforge.net/project/nikgapps/Releases/Android-12/31-Dec-2024/NikGapps-core-arm64-12-20241231-signed.zip?viasf=1&fid=57bf2ea7d4553c4f&e=1797925653&st=92VyK80e1BPtZkbs7mzn0A"
 
 jobs:
   build:
