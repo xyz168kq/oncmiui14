@@ -125,7 +125,25 @@ jobs:
                       work/out/system/system/app/MIUIMiMoji* \
                       work/out/system/system/app/SogouInput* \
                       work/out/system/system/app/BaiduIME* \
-                      work/out/system/system/app/iFlytek*
+                      work/out/system/system/app/iFlytek* \
+                      work/out/system/system/app/AiAsstVision* \
+                      work/out/system/system/priv-app/AiAsstVision* \
+                      work/out/system/system/app/MiuiContentCatcher* \
+                      work/out/system/system/app/CatchLog* \
+                      work/out/system/system/app/Traceur* \
+                      work/out/system/system/app/BuiltInPrintService* \
+                      work/out/system/system/app/BookmarkProvider* \
+                      work/out/system/system/app/PartnerBookmarksProvider* \
+                      work/out/system/system/app/Joyose* \
+                      work/out/system/system/app/UPTsmService* \
+                      work/out/system/system/app/TSMClient* \
+                      work/out/system/system/app/MetokNLP* \
+                      work/out/system/system/app/GuardProvider* \
+                      work/out/system/system/app/XiaoAi* \
+                      work/out/system/system/priv-app/XiaoAi* \
+                      work/out/system/system/app/HybridAccessory* \
+                      work/out/system/system/tts/* 
+
 
           # Keep SELinux mapping compatible (31.0.cil & 32.0.cil)
           for dir in work/out/system/system/etc/selinux/mapping work/out/system/product/etc/selinux/mapping work/out/system/system_ext/etc/selinux/mapping; do
