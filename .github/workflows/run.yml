@@ -251,7 +251,10 @@ jobs:
         run: |
           sed -i 's/destination = stage \/ partition/destination = stage/' scripts/rom_tool.py
           sed -i 's/"-f", str(new_dat)/"-q", "6", "-f", str(new_dat)/' scripts/rom_tool.py
-          sed -i 's/"-L", "system"/"-L", "system", "-O", "^has_journal"/' scripts/rom_tool.py
+          sed -i 's/"-F",/"-F", "-O", "^has_journal", "-i", "65536",/' scripts/rom_tool.py
+          report() { sort -rn | head -n 30 | sed 's#work/out/system/##' | awk '{printf "%s %s%%0A", $1, $2}'; }
+          echo "::notice title=App terbesar::$(sudo find work/out/system -mindepth 3 -maxdepth 3 -type d \( -path '*/app/*' -o -path '*/priv-app/*' \) -exec du -sxBM {} + | report)"
+          echo "::notice title=Folder terbesar::$(sudo du -xBM --max-depth=3 work/out/system | report)"
           set -o pipefail
           SIZE=$(sudo du -sxB1M work/out/system | cut -f1)
           echo "::notice title=Ukuran system::${SIZE} MiB (partisi 3584 MiB)"
