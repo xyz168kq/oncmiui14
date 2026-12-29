@@ -227,6 +227,8 @@ jobs:
 
           # Kartu transit/NFC China, kontrol orang tua, komponen iklan/analitik (~200 MiB)
           sudo rm -rf work/out/system/system/app/{MIUPTsmService,MITSMClientNoneNfc,MIUIgreenguard,mab}
+          # Browser bawaan (~200 MiB); pasang browser lain dari Play Store
+          sudo rm -rf work/out/system/system/priv-app/MiBrowser
 
           # Keep SELinux mapping compatible (31.0.cil & 32.0.cil)
           for dir in work/out/system/system/etc/selinux/mapping work/out/system/product/etc/selinux/mapping work/out/system/system_ext/etc/selinux/mapping; do
