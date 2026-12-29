@@ -94,8 +94,9 @@ jobs:
           sudo find work/out/system/system_ext work/out/system/system/priv-app -type d -name "oat" -exec rm -rf {} + 2>/dev/null || true
           sudo find work/out/system/system/framework work/out/system/system_ext/framework work/out/system/product/framework -type d -name "oat" -exec rm -rf {} + 2>/dev/null || true
 
-          # Gabungan debloat system & product (tetap simpan Theme, Wallpaper, Icons, Calculator, Browser, Gallery, MiLink, Biometric, QuickSearch)
-          sudo rm -rf work/out/system/system/priv-app/MiExtraPhoto* \
+          # Debloat terpilih. Gallery, Radio/FM Radio, dan File Explorer wajib dipertahankan.
+          # Jangan hapus MiExtraPhoto* (komponen foto terkait Gallery) atau menghapus isi data-app secara massal.
+          # Data-app hanya boleh dihapus satu per satu setelah nama dan fungsinya diaudit.
                       work/out/system/system/app/MIUIVideo* \
                       work/out/system/system/priv-app/MIUIMusic* \
                       work/out/system/system/app/MIUIMiPicks* \
@@ -151,7 +152,6 @@ jobs:
                       work/out/system/product/app/MIUICompass* \
                       work/out/system/product/app/MIUIYellowPage* \
                       work/out/system/product/priv-app/CleanMaster* \
-                      work/out/system/product/priv-app/MiExtraPhoto* \
                       work/out/system/product/priv-app/VoiceAssist* \
                       work/out/system/product/app/VoiceAssist* \
                       work/out/system/product/fonts/NotoSansCJK* \
@@ -192,8 +192,6 @@ jobs:
                       work/out/system/system/priv-app/TranslationService* \
                       work/out/system/system/app/CameraTools* \
                       work/out/system/system/media/audio/ui/camera* \
-                      work/out/system/product/data-app/* \
-                      work/out/system/system/data-app/* \
                       work/out/system/system/priv-app/MiShare* \
             work/out/system/system/fonts/NotoSansTibetan* \
             work/out/system/system/fonts/NotoSansYi* \
@@ -243,6 +241,7 @@ jobs:
           sudo sed -i 's/persist.sys.usb.config=none/persist.sys.usb.config=mtp,adb/g' work/out/system/system/build.prop work/out/system/product/etc/build.prop work/out/system/system_ext/etc/build.prop 2>/dev/null || true
           sudo sed -i 's/ro.product.locale=zh-CN/ro.product.locale=en-US/g' work/out/system/system/build.prop work/out/system/product/etc/build.prop 2>/dev/null || true
 
+          echo '=== Ukuran hasil setelah debloat ==='
           sudo du -sh work/out/system
           sudo du -sh work/out/system/* work/out/system/system/* | sort -hr | head -n 15
 
