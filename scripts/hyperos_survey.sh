@@ -68,22 +68,23 @@ mkdir -p pd
 [ -x pd/payload-dumper-go ] || { curl -sSfL https://github.com/ssut/payload-dumper-go/releases/download/1.2.2/payload-dumper-go_1.2.2_linux_amd64.tar.gz | tar -xz -C pd || die "payload-dumper-go gagal diunduh"; }
 modprobe erofs 2>/dev/null || true
 
-# 1) base onclite (CraftRom A13)
-get "$BASE_URL" base.zip
-{ unzip -l base.zip | awk 'NR>3 && $4!="" {printf "%s %d MiB\n",$4,$1/1048576}' | head -40; } | note "Base: isi ZIP"
-{ unzip -p base.zip dynamic_partitions_op_list 2>/dev/null | head -20; unzip -p base.zip META-INF/com/google/android/updater-script 2>/dev/null | grep -E 'assert|block_image_update|by-name|update_dynamic' | cut -c1-180 | head -20; } | note "Base: layout partisi"
-unpack base.zip base
-{ for p in system system_ext product vendor; do measure "base/$p.img" base; done
-  [ -f base/boot.img ] && echo "kernel: $(kernel_ver base/boot.img)"; sort -u base.props 2>/dev/null; } | note "Base: ukuran dan properti"
-rm -rf base
-
-# 2) sumber HyperOS
+# Bedah isi HyperOS
 get "$PORT_URL" port.zip
 unpack port.zip port
+rm -f port/vendor.img
 : > sizes
-for p in system system_ext product mi_ext vendor; do measure "port/$p.img" port >> sizes; done
+for p in system system_ext product mi_ext; do measure "port/$p.img" port >> sizes; done
 note "HyperOS: ukuran partisi" < sizes
-sort -u port.props 2>/dev/null | note "HyperOS: properti"
-sort -rn apps 2>/dev/null | head -n 40 | note "HyperOS: app terbesar"
-total=$(awk -F'isi ' '/^(system|system_ext|product|mi_ext):/{split($2,a,"M"); s+=a[1]} END{print s+0}' sizes)
-echo "Total system+system_ext+product+mi_ext: ${total} MiB. Partisi system onclite: 3584 MiB. Selisih: $((total-3584)) MiB." | note "Ringkasan"
+M="$W/mnt"
+look(){ mount -o ro,loop "port/$1.img" "$M" || die "mount $1 gagal"; }
+folders(){ du -xBM --apparent-size --max-depth="$1" "$M" | sed "s#$M#.#" | sort -rn | head -n "$2" | awk '{printf "%s %s; ",$1,$2}'; }
+look product
+folders 2 45 | note "product: per folder"
+find "$M" -type d \( -path '*/app/*' -o -path '*/priv-app/*' \) -prune -exec du -sxB1M --apparent-size {} + | awk '{n=$2; sub(".*/","",n); if(index($2,"/pangu/")) n="pangu/" n; print $1, n}' | sort -rn > papps
+awk '{printf "%s %s; ",$1,$2}' papps | head -c 3400 | note "product: semua app (bagian 1)"
+awk '{printf "%s %s; ",$1,$2}' papps | tail -c +3401 | note "product: semua app (bagian 2)"
+find "$M" -type f ! -path '*/app/*' ! -path '*/priv-app/*' -size +3M -printf '%s %P\n' | sort -rn | head -n 45 | awk '{printf "%dM %s; ",$1/1048576,$2}' | note "product: file besar di luar app"
+app=$(awk '{s+=$1} END{print s+0}' papps); all=$(du -sxBM --apparent-size "$M" | cut -f1); umount "$M"
+look system; folders 3 35 | note "system: per folder"; umount "$M"
+look system_ext; folders 2 30 | note "system_ext: per folder"; umount "$M"
+echo "product total ${all}, di antaranya app/priv-app ${app}M" | note "Ringkasan product"
