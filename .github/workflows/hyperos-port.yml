@@ -1,0 +1,43 @@
+name: Port HyperOS (onclite)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [HYPEROS]
+    paths:
+      - .github/workflows/hyperos-port.yml
+      - scripts/hyperos_build.sh
+
+permissions:
+  contents: read
+
+env:
+  BASE_URL: "https://downloads.sourceforge.net/project/craftrom/onclite/thrall/CraftRomOS_onclite-13.0-20240303-1447-COMMUNITY.zip"
+  PORT_URL: "https://cdnorg.d.miui.com/OS1.0.8.0.TGCMIXM/miui_SPESGlobal_OS1.0.8.0.TGCMIXM_953c1be1f4_13.0.zip"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Siapkan alat
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo apt-get update
+          sudo apt-get install -y aria2 brotli erofs-utils android-sdk-libsparse-utils rsync attr zip
+      - name: Rakit ROM
+        run: |
+          set -o pipefail
+          if ! sudo -E bash scripts/hyperos_build.sh 2>&1 | tee build.log; then
+            MSG=$(grep -v '^::' build.log | tail -n 15 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Log akhir::${MSG}"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hyperos-onclite
+          path: work/out/*.zip
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
