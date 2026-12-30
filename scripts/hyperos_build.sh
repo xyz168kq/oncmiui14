@@ -81,21 +81,21 @@ N=$W/new; R=$W/src; mkdir -p "$N" "$R"
 ro(){ mount -o ro,loop "$1" "$R" || die "mount $1 gagal"; }
 files=0
 for i in port/system.img port/system_ext.img port/product.img port/mi_ext.img; do [ -f "$i" ] || continue; ro "$i"; files=$((files+$(find "$R" | wc -l))); umount "$R"; done
-truncate -s ${SYS_MB}M system.img
-mke2fs -q -F -t ext4 -b 4096 -m 0 -O ^has_journal -N $((files+4000)) -L system -M / system.img || die "mke2fs gagal"
+truncate -s 6500M system.img
+mke2fs -q -F -t ext4 -b 4096 -m 0 -O ^has_journal -N $(((files+4000)*2)) -L system -M / system.img || die "mke2fs gagal"
 mount -o loop system.img "$N" || die "mount image baru gagal"
 copy(){ # sumber tujuan [exclude...]
   local img=$1 dst=$2; shift 2; ro "$img"; mkdir -p "$dst"
   rsync -aHAXS --numeric-ids --exclude=/lost+found "$@" "$R/" "$dst/" || die "menyalin $img gagal (kemungkinan tidak muat): $(df -BM --output=used,avail "$N" | tail -1)"
   umount "$R"
 }
-APPS="Velvet ExtraPhotoGlobal MiuiCamera MIUIMusicGlobal MIUIAICR MIUICleanMasterGlobal-cleaner Backup AndroidSystemIntelligence_Infrastructure MiuiBugReportGlobal MIUICloudBackupGlobal cit YouTube Gmail2 MIUIVideoPlayer Maps SpeechServicesByGoogle MiuiBiometric Chrome64 MIUIMiPicks MiLinkGlobal GoogleOne GameCenterGlobal talkback CalendarGoogle CameraTools_beta PaymentService_Global MIUIYellowPageGlobal MSA-Global"
-ex=(--exclude=/data-app --exclude=/pangu --exclude=/media/wallpaper/wallpaper_group --exclude=/usr/srec)
+APPS="Velvet ExtraPhotoGlobal MiuiCamera MIUIMusicGlobal MIUIAICR MIUICleanMasterGlobal-cleaner Backup AndroidSystemIntelligence_Infrastructure MiuiBugReportGlobal MIUICloudBackupGlobal cit YouTube Gmail2 MIUIVideoPlayer Maps SpeechServicesByGoogle MiuiBiometric Chrome64 MIUIMiPicks MiLinkGlobal GoogleOne GameCenterGlobal talkback CalendarGoogle CameraTools_beta PaymentService_Global MIUIYellowPageGlobal MSA-Global Messages GoogleContacts Wellbeing PrivateComputeServices PersonalSafety MIUIAod MIUIGlobalMinusScreenWidget MIUISystemAppUpdater Updater GoogleRestore"
+ex=(--exclude=/data-app --exclude=/pangu --exclude=/media/wallpaper/wallpaper_group --exclude=/usr/srec --exclude=/etc/precust_theme "--exclude=/app/*/oat" "--exclude=/priv-app/*/oat")
 for a in $APPS; do ex+=("--exclude=/app/$a" "--exclude=/priv-app/$a"); done
 ro port/product.img; miss=; for a in $APPS; do [ -e "$R/app/$a" ] || [ -e "$R/priv-app/$a" ] || miss="$miss $a"; done; umount "$R"
 
-copy port/system.img "$N"
-copy port/system_ext.img "$N/system_ext"
+copy port/system.img "$N" "--exclude=/system/app/*/oat" "--exclude=/system/priv-app/*/oat"
+copy port/system_ext.img "$N/system_ext" "--exclude=/app/*/oat" "--exclude=/priv-app/*/oat"
 # VNDK: vendor CraftRom memakai v33
 vndk33(){ ls -d "$N"/system/apex/*vndk.current* "$N"/system/apex/*vndk.v33* "$N"/system_ext/apex/*vndk.current* "$N"/system_ext/apex/*vndk.v33* 2>/dev/null | head -1; }
 if [ -n "$(vndk33)" ]; then v="sudah ada: $(basename "$(vndk33)")"; else
@@ -138,8 +138,15 @@ print(n)
 PY
 )
 [ "$unl" -le 40 ] || die "terlalu banyak file tanpa label SELinux ($unl), xattr tidak ikut tersalin"
-free=$(df -BM --output=avail "$N" | tail -1 | tr -d ' ')
-umount "$N"; e2fsck -fn system.img >/dev/null 2>&1 || die "image system rusak"
+used=$(df -BM --output=used "$N" | tail -1 | tr -dc 0-9)
+{ echo "Terpakai ${used} MiB, batas sekitar $((SYS_MB-60)) MiB"; du -xBM --max-depth=2 "$N" | sed "s#$N#.#" | sort -rn | head -n 30 | awk '{printf "%s %s; ",$1,$2}'; } | note "Ukuran hasil rakit"
+{ find "$N"/product/app "$N"/product/priv-app "$N"/system_ext/priv-app "$N"/system_ext/apex "$N"/system/system/apex -mindepth 1 -maxdepth 1 -exec du -sxBM {} + | sed "s#$N/##" | sort -rn | head -n 60 | awk '{printf "%s %s; ",$1,$2}'; } | note "App dan APEX yang tersisa"
+umount "$N"
+e2fsck -fy system.img >/dev/null 2>&1; [ $? -le 1 ] || die "image system rusak"
+resize2fs system.img ${SYS_MB}M >/dev/null 2>&1 || die "masih kelebihan: terpakai ${used} MiB untuk partisi ${SYS_MB} MiB"
+e2fsck -fn system.img >/dev/null 2>&1 || die "image system rusak setelah dikecilkan"
+[ "$(stat -c%s system.img)" = $((SYS_MB*1048576)) ] || die "ukuran image salah"
+free="$(( $(dumpe2fs -h system.img 2>/dev/null | awk -F: '/^Free blocks/{print $2+0}') / 256 ))M"
 
 # vendor: nama file audio yang dicari pustaka MIUI
 e2fsck -fy -E unshare_blocks base/vendor.img >/dev/null 2>&1
