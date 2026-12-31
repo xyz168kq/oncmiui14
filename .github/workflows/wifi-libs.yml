@@ -1,0 +1,45 @@
+name: Ambil pustaka Wi-Fi CraftRom
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [HYPEROS]
+    paths: [.github/workflows/wifi-libs.yml]
+
+permissions:
+  contents: read
+
+env:
+  BASE_URL: "https://downloads.sourceforge.net/project/craftrom/onclite/thrall/CraftRomOS_onclite-13.0-20240303-1447-COMMUNITY.zip"
+
+jobs:
+  ambil:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ekstrak
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aria2 brotli android-sdk-libsparse-utils
+          cat > ambil.sh <<'SH'
+          source <(sed '/^SYS_MB=/,$d' "$GITHUB_WORKSPACE/scripts/hyperos_build.sh")
+          get "$BASE_URL" base.zip; unpack base.zip base
+          O=$GITHUB_WORKSPACE/libs; mkdir -p "$O" sys apx
+          mount -o ro,loop base/system.img sys || die "mount system gagal"
+          a=$(find sys -name 'com.android.vndk.current*apex' -o -name 'com.android.vndk.v33*apex' | head -1)
+          [ -n "$a" ] || die "apex VNDK 33 tidak ketemu: $(find sys -name '*vndk*' | head)"
+          unzip -p "$a" original_apex > o.apex 2>/dev/null && [ -s o.apex ] && a=o.apex
+          unzip -p "$a" apex_payload.img > p.img || die "payload apex tidak ada"
+          mount -o ro,loop p.img apx || die "mount apex gagal"
+          cp apx/lib64/android.hardware.wifi.supplicant-V1-ndk.so apx/lib64/android.hardware.wifi.hostapd-V1-ndk.so "$O"/ || die "pustaka tidak ada di apex"
+          ( cd "$O" && for f in *.so; do echo "$f $(stat -c%s "$f") byte, md5 $(md5sum "$f" | cut -c1-12)"; done; echo "sumber: ${a#sys/}" ) | note "Pustaka CraftRom"
+          umount apx sys
+          SH
+          sudo -E bash ambil.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wifi-libs
+          path: libs/*.so
+          retention-days: 1
+          if-no-files-found: error
