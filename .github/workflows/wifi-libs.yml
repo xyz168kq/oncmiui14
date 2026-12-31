@@ -27,14 +27,20 @@ jobs:
           get "$BASE_URL" base.zip; unpack base.zip base
           O=$GITHUB_WORKSPACE/libs; mkdir -p "$O" sys apx
           mount -o ro,loop base/system.img sys || die "mount system gagal"
-          a=$(find sys -name 'com.android.vndk.current*apex' -o -name 'com.android.vndk.v33*apex' | head -1)
-          [ -n "$a" ] || die "apex VNDK 33 tidak ketemu: $(find sys -name '*vndk*' | head)"
-          unzip -p "$a" original_apex > o.apex 2>/dev/null && [ -s o.apex ] && a=o.apex
-          unzip -p "$a" apex_payload.img > p.img || die "payload apex tidak ada"
-          mount -o ro,loop p.img apx || die "mount apex gagal"
-          cp apx/lib64/android.hardware.wifi.supplicant-V1-ndk.so apx/lib64/android.hardware.wifi.hostapd-V1-ndk.so "$O"/ || die "pustaka tidak ada di apex"
-          ( cd "$O" && for f in *.so; do echo "$f $(stat -c%s "$f") byte, md5 $(md5sum "$f" | cut -c1-12)"; done; echo "sumber: ${a#sys/}" ) | note "Pustaka CraftRom"
-          umount apx sys
+          L=android.hardware.wifi.supplicant-V1-ndk.so
+          f=$(find sys -type f -name $L -path '*lib64*' | head -1)
+          if [ -z "$f" ]; then
+            a=$(find sys -type f \( -name '*vndk*.apex' -o -name '*vndk*.capex' \) | head -1)
+            [ -n "$a" ] || die "VNDK tidak ketemu: $(find sys -name '*vndk*' | head -8 | tr '\n' ' ')"
+            unzip -p "$a" original_apex > o.apex 2>/dev/null && [ -s o.apex ] && a=o.apex
+            unzip -p "$a" apex_payload.img > p.img || die "payload apex tidak ada"
+            mount -o ro,loop p.img apx || die "mount apex gagal"
+            f=apx/lib64/$L
+          fi
+          d=$(dirname "$f")
+          cp "$d"/$L "$d"/android.hardware.wifi.hostapd-V1-ndk.so "$O"/ || die "pustaka tidak ada di $d"
+          ( cd "$O" && for f in *.so; do echo "$f $(stat -c%s "$f") byte, md5 $(md5sum "$f" | cut -c1-12)"; done; echo "sumber: $d" ) | note "Pustaka CraftRom"
+          true
           SH
           sudo -E bash ambil.sh
       - uses: actions/upload-artifact@v4
