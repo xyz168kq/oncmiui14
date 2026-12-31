@@ -119,6 +119,21 @@ bp=$N/system/build.prop
 { grep -vE '^(ro\.adb\.secure|persist\.sys\.usb\.config)=' "$bp"; printf '\nro.adb.secure=0\npersist.sys.usb.config=mtp,adb\n'; } > bp.tmp && cat bp.tmp > "$bp"
 m=$N/system/etc/vintf/compatibility_matrix.device.xml
 if [ -f "$m" ]; then sed 's/optional="false"/optional="true"/g' "$m" > m.tmp && cat m.tmp > "$m"; fi
+# pelajaran MIUI 14
+les=
+printf 'persist.sys.disable_rescue=true\n' >> "$bp"
+cil=$N/system/etc/selinux/plat_sepolicy.cil
+has_type(){ grep -q "^(type $1)" "$cil"; }
+if has_type vendor_default_prop; then echo '(allow system_server vendor_default_prop (property_service (set)))' >> "$cil"; les="$les quick_charge"; fi
+if has_type sysfs_leds && has_type system_app; then
+  printf '%s\n' '(allow system_app sysfs_leds (dir (search read open getattr)))' '(allow system_app sysfs_leds (file (read write open getattr)))' '(allow system_app sysfs_leds (lnk_file (read getattr)))' >> "$cil"
+  t=$N/system/etc/init/onclite_torch.rc
+  { echo 'on property:sys.boot_completed=1'; for d in flashlight led:torch_0 led:torch_1 led:switch_0; do printf '    chown system system /sys/class/leds/%s/brightness\n    chmod 0664 /sys/class/leds/%s/brightness\n' $d $d; done; } > "$t"
+  chmod 644 "$t"; lbl system_file "$t"; les="$les senter"
+fi
+for f in $(grep -rlE '^[[:space:]]*(service|start) mqsasd' "$N"/*.rc "$N"/system/etc/init "$N"/system_ext/etc/init 2>/dev/null); do
+  sed -E 's/^([[:space:]]*)start mqsasd([[:space:]]|$)/\1# start mqsasd\2/; /^service mqsasd /a\    disabled' "$f" > rc.tmp && cat rc.tmp > "$f"; les="$les mqsasd($(basename "$f"))"
+done
 # label SELinux wajib lengkap
 unl=$(python3 - "$N" <<'PY'
 import os,sys
@@ -154,9 +169,29 @@ mount -o loop base/vendor.img "$R" || die "mount vendor gagal"
 au=tidak-ketemu; a=$R/etc/audio_policy_configuration.xml
 [ -f "$a" ] || a=$R/etc/audio/audio_policy_configuration.xml
 if [ -f "$a" ]; then au=ditambahkan; for s in cn global; do t=${a%.xml}_$s.xml; [ -f "$t" ] || { cp "$a" "$t" && chmod 644 "$t" && lbl vendor_configs_file "$t"; }; done; fi
+e=$R/etc; vl=
+if [ ! -f "$e/media_profiles_vendor.xml" ] && [ -f "$e/media_profiles_V1_0.xml" ]; then
+  cp "$e/media_profiles_V1_0.xml" "$e/media_profiles_vendor.xml"; chown 0:0 "$e/media_profiles_vendor.xml"; chmod 644 "$e/media_profiles_vendor.xml"
+  lbl vendor_configs_file "$e/media_profiles_vendor.xml"; vl="$vl media_profiles"
+fi
+# display.config diturunkan ke 1.9 hanya kalau vendor memang tidak punya pustaka 2.0
+if ls "$R"/lib64/vendor.display.config@2.0* "$R"/lib/vendor.display.config@2.0* >/dev/null 2>&1; then vl="$vl display.config=2.0-ada-pustakanya(dibiarkan)"
+elif ls "$R"/lib64/vendor.display.config@1.9* >/dev/null 2>&1 && [ -f "$e/vintf/manifest.xml" ]; then
+  python3 - "$e/vintf/manifest.xml" > vm.tmp <<'PY'
+import sys,re
+s=open(sys.argv[1]).read()
+def fix(m):
+    b=m[0]
+    if '<name>vendor.display.config</name>' in b: b=b.replace('<version>2.0</version>','<version>1.9</version>').replace('@2.0::','@1.9::')
+    return b
+sys.stdout.write(re.sub(r'<hal\b.*?</hal>',fix,s,flags=re.S))
+PY
+  if ! cmp -s vm.tmp "$e/vintf/manifest.xml"; then cat vm.tmp > "$e/vintf/manifest.xml"; vl="$vl display.config->1.9"; fi
+fi
 umount "$R"
 printf 'Sisa ruang system: %s\nVNDK: %s\nLabel yang diperbaiki: %s\nAudio vendor: %s\nDi daftar buang tapi tidak ada:%s\n' "$free" "$v" "$unl" "$au" "${miss:- -}" | note "Hasil rakit"
 
+printf 'System:%s\nVendor:%s\n' "${les:- -}" "${vl:- -}" | note "Pelajaran MIUI 14 yang diterapkan"
 cat > img2sdat.py <<'PY'
 import sys
 img,name=sys.argv[1:]
