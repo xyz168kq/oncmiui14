@@ -1,0 +1,36 @@
+name: ambil-kamera
+on:
+  workflow_dispatch:
+  push:
+    branches: [ambil-kamera]
+    paths: [.github/workflows/ambil-kamera.yml]
+permissions:
+  contents: read
+jobs:
+  ekstrak:
+    runs-on: ubuntu-latest
+    env:
+      URL: https://cdnorg.d.miui.com/OS1.0.8.0.TGCMIXM/miui_SPESGlobal_OS1.0.8.0.TGCMIXM_953c1be1f4_13.0.zip
+    steps:
+      - name: Pasang alat
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y erofs-utils p7zip-full
+          python3 -m venv pd
+          pd/bin/pip install android-payload-dumper
+      - name: Ambil partisi product saja
+        run: pd/bin/payload-dumper "$URL" -p product -o img
+      - name: Bongkar product.img
+        run: fsck.erofs --extract=product img/product.img || 7z x -y -oproduct img/product.img
+      - name: Kumpulkan kamera dan file izin
+        run: |
+          mkdir -p hasil/permissions
+          find product \( -path '*/app/*' -o -path '*/priv-app/*' -o -path '*/data-app/*' \) -type d -iname '*camera*' -prune -exec cp -r {} hasil/ \;
+          find product/etc -type f \( -iname '*camera*' -o -iname 'privapp*' \) -exec cp {} hasil/permissions/ \;
+          find hasil -type f -exec ls -lh {} \;
+          test -n "$(find hasil -iname '*.apk')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kamera-spes
+          path: hasil
+          retention-days: 3
